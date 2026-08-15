@@ -1,0 +1,45 @@
+image: maven:3.9.6-eclipse-temurin-21
+
+stages:
+  - build
+  - test
+  - deploy
+
+build:
+  stage: build
+  script:
+    - mvn clean install
+  artifacts:
+    paths:
+      - target\zingo-backend-0.0.1-SNAPSHOT.jar
+  only:
+    - main
+
+test:
+  stage: test
+  script:
+    - mvn test
+  only:
+    - main
+
+deploy:
+  stage: deploy
+  image: amazonlinux:latest
+  before_script:
+    - echo "Deploying application to AWS EC2..."
+    - yum update -y
+    - yum install -y openssh-clients sshpass
+  script:
+    - mkdir -p ~/.ssh
+    - ls -l ./target/
+
+    - sshpass -p "$EC2_PASSWORD" ssh -o StrictHostKeyChecking=no $EC2_USER@$EC2_HOST "sudo systemctl stop payintegration.service || true"
+    - sshpass -p "$EC2_PASSWORD" scp -o StrictHostKeyChecking=no ./target/payintegration-0.0.1-SNAPSHOT.jar $EC2_USER@$EC2_HOST:/var/www/html-ke/airtime/payintegration-0.0.1-SNAPSHOT.jar
+    - sshpass -p "$EC2_PASSWORD" ssh -o StrictHostKeyChecking=no $EC2_USER@$EC2_HOST "sudo systemctl daemon-reload && sudo systemctl start payintegration.service"
+
+    - sshpass -p "$EC2_PASSWORD" ssh -o StrictHostKeyChecking=no $EC2_USER@$EC2_HOST "sudo systemctl status payintegration.service"
+
+  only:
+    - main
+  dependencies:
+    - build

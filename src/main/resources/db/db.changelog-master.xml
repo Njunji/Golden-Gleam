@@ -1,0 +1,672 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+
+        xsi:schemaLocation="
+        http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.17.xsd">
+
+
+    <property name="now" value="current_timestamp" dbms="postgresql"/>
+    <property name="floatType" value="float4" dbms="postgresql"/>
+    <property name="clobType" value="clob" dbms="postgresql"/>
+    <property name="blobType" value="blob" dbms="postgresql"/>
+    <property name="uuidType" value="uuid" dbms="postgresql"/>
+    <property name="datetimeType" value="datetime" dbms="postgresql"/>
+
+
+    <changeSet id="ZINGO-001" author="njunji">
+        <createTable tableName="transaction">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="transaction_id" type="VARCHAR(50)">
+                <constraints unique="true"/>
+            </column>
+            <column name="amount" type="DECIMAL(19,2)"/>
+            <column name="status" type="VARCHAR(50)"/>
+            <column name="transaction_start_date_and_time" type="datetime"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="ZINGO-002-seq" author="njunji">
+        <createSequence sequenceName="user_sequence" startValue="1" incrementBy="1"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-002-user" author="njunji">
+        <createTable tableName="ecommerce_user">
+            <column name="id" type="bigint">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="public_id" type="${uuidType}">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="first_name" type="varchar(50)"/>
+            <column name="last_name" type="varchar(50)"/>
+            <column name="email" type="varchar(255)">
+                <constraints unique="true" nullable="true" uniqueConstraintName="ux_user_email"/>
+            </column>
+            <column name="address_street" type="varchar(255)"/>
+            <column name="address_zip_code" type="varchar(255)"/>
+            <column name="address_city" type="varchar(255)"/>
+            <column name="address_country" type="varchar(255)"/>
+            <column name="image_url" type="varchar(256)"/>
+            <column name="last_seen" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_date" type="timestamp"/>
+            <column name="last_modified_date" type="timestamp"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="ZINGO-003-authority" author="njunji">
+        <createTable tableName="authority">
+            <column name="name" type="varchar(50)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+        </createTable>
+
+        <createTable tableName="user_authority">
+            <column name="user_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="authority_name" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addPrimaryKey columnNames="user_id, authority_name" tableName="user_authority"/>
+
+        <addForeignKeyConstraint baseColumnNames="authority_name"
+                                 baseTableName="user_authority"
+                                 constraintName="fk_authority_name"
+                                 referencedColumnNames="name"
+                                 referencedTableName="authority"/>
+
+        <addForeignKeyConstraint baseColumnNames="user_id"
+                                 baseTableName="user_authority"
+                                 constraintName="fk_user_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="ecommerce_user"/>
+        <loadData
+                file="db/data/authority.csv"
+                separator=";"
+                tableName="authority"
+                usePreparedStatements="true">
+            <column name="name" type="string"/>
+        </loadData>
+    </changeSet>
+
+    <changeSet id="ZINGO-004-category-seq" author="njunji">
+        <createSequence sequenceName="product_category_sequence" startValue="1" incrementBy="1"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-004-category" author="njunji">
+        <createTable tableName="product_category">
+            <column name="id" type="bigint">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="public_id" type="${uuidType}">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="name" type="varchar(256)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_date" type="timestamp"/>
+            <column name="last_modified_date" type="timestamp"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="ZINGO-005-product-seq" author="njunji">
+        <createSequence sequenceName="product_sequence" startValue="1" incrementBy="1"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-005-product" author="njunji">
+        <createTable tableName="product">
+            <column name="id" type="bigint">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="public_id" type="${uuidType}">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="name" type="varchar(256)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="price" type="float"/>
+            <column name="size" type="varchar(256)"/>
+            <column name="color" type="varchar(256)"/>
+            <column name="brand" type="varchar(256)"/>
+            <column name="description" type="varchar(2000)"/>
+            <column name="featured" type="bool"/>
+            <column name="nb_in_stock" type="int"/>
+            <column name="created_date" type="timestamp"/>
+            <column name="last_modified_date" type="timestamp"/>
+            <column name="category_fk" type="bigint"/>
+        </createTable>
+        <addForeignKeyConstraint baseColumnNames="category_fk" baseTableName="product"
+                                 constraintName="fk_category_product_constraint" deferrable="false"
+                                 initiallyDeferred="false" referencedColumnNames="id" referencedTableName="product_category"
+                                 validate="true"
+                                 onDelete="NO ACTION"/>
+    </changeSet>
+
+
+    <changeSet id="ZINGO-006-picture-product-seq" author="njunji">
+        <createSequence sequenceName="product_picture_sequence" startValue="1" incrementBy="1"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-006-product-picture" author="njunji">
+        <createTable tableName="product_picture">
+            <column name="id" type="bigint">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="file" type="${blobType}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="file_content_type" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_date" type="timestamp"/>
+            <column name="last_modified_date" type="timestamp"/>
+            <column name="product_fk" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addForeignKeyConstraint baseColumnNames="product_fk" baseTableName="product_picture"
+                                 constraintName="fk_product_picture_constraint" deferrable="false"
+                                 initiallyDeferred="false" referencedColumnNames="id" referencedTableName="product"
+                                 validate="true"
+                                 onDelete="CASCADE"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-007-order-seq" author="njunji">
+        <createSequence sequenceName="order_sequence" startValue="1" incrementBy="1"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-007-order" author="njunji">
+        <createTable tableName="order">
+            <column name="id" type="bigint">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="public_id" type="${uuidType}">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="status" type="varchar(256)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="fk_customer" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="stripe_session_id" type="varchar(256)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_date" type="timestamp"/>
+            <column name="last_modified_date" type="timestamp"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseColumnNames="fk_customer"
+                                 baseTableName="order"
+                                 constraintName="fk_user_order_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="ecommerce_user"/>
+    </changeSet>
+
+
+    <changeSet id="ZINGO-008-ordered-product" author="njunji">
+        <createTable tableName="ordered_product">
+            <column name="fk_order" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="fk_product" type="${uuidType}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="quantity" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="price" type="float">
+                <constraints nullable="false"/>
+            </column>
+            <column name="product_name" type="varchar(256)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addPrimaryKey columnNames="fk_order, fk_product" tableName="ordered_product"/>
+
+        <addForeignKeyConstraint baseColumnNames="fk_product"
+                                 baseTableName="ordered_product"
+                                 constraintName="fk_ordered_product_constraint"
+                                 referencedColumnNames="public_id"
+                                 referencedTableName="product"/>
+
+        <addForeignKeyConstraint baseColumnNames="fk_order"
+                                 baseTableName="ordered_product"
+                                 constraintName="fk_ordered_order_constraint"
+                                 referencedColumnNames="id"
+                                 referencedTableName="order"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-009-transaction" author="njunji">
+        <addColumn tableName="transaction">
+
+            <column name="merchant_reference" type="VARCHAR(255)"/>
+            <column name="sender_account_number" type="VARCHAR(255)"/>
+            <column name="account_number" type="VARCHAR(255)"/>
+            <column name="sasa_code" type="VARCHAR(255)"/>
+            <column name="service_code" type="VARCHAR(255)"/>
+            <column name="reason" type="VARCHAR(255)"/>
+            <column name="units" type="VARCHAR(50)"/>
+            <column name="contact_number" type="VARCHAR(50)"/>
+            <column name="pin" type="VARCHAR(50)"/>
+            <column name="network_code" type="VARCHAR(50)"/>
+            <column name="callback_received_date_and_time" type="TIMESTAMP"/>
+
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ZINGO=010-create-mpesa-express-table" author="njunji">
+        <createTable tableName="mpesa_express">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="business_short_code" type="INT"/>
+            <column name="timestamp" type="VARCHAR(50)"/>
+            <column name="transaction_type" type="VARCHAR(50)"/>
+            <column name="amount" type="VARCHAR(20)"/>
+            <column name="party_a" type="VARCHAR(50)"/>
+            <column name="party_b" type="VARCHAR(50)"/>
+            <column name="phone_number" type="VARCHAR(20)"/>
+            <column name="callback_url" type="VARCHAR(255)"/>
+            <column name="account_reference" type="VARCHAR(100)"/>
+            <column name="transaction_description" type="VARCHAR(255)"/>
+            <column name="checkout_request_id" type="VARCHAR(100)">
+                <constraints unique="true"/>
+            </column>
+            <column name="merchant_request_id" type="VARCHAR(100)">
+                <constraints unique="true"/>
+            </column>
+            <column name="response_code" type="INT"/>
+            <column name="response_description" type="VARCHAR(255)"/>
+            <column name="customer_message" type="VARCHAR(255)"/>
+            <column name="result_code" type="VARCHAR(50)"/>
+            <column name="result_description" type="VARCHAR(255)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="create-mpesa-payment-table" author="zingo">
+        <createTable tableName="mpesa_payment">
+            <column name="transaction_id" type="VARCHAR(100)">
+                <constraints primaryKey="true" nullable="false" unique="true"/>
+            </column>
+            <column name="transaction_type" type="VARCHAR(50)"/>
+            <column name="transaction_time" type="VARCHAR(50)"/>
+            <column name="transaction_amount" type="DECIMAL(15,2)"/>
+            <column name="business_short_code" type="INT"/>
+            <column name="account_number" type="VARCHAR(100)"/>
+            <column name="invoice_number" type="VARCHAR(100)"/>
+            <column name="organisation_balance" type="DECIMAL(15,2)"/>
+            <column name="third_party_transaction_id" type="VARCHAR(100)"/>
+            <column name="first_name" type="VARCHAR(100)"/>
+            <column name="middle_name" type="VARCHAR(100)"/>
+            <column name="last_name" type="VARCHAR(100)"/>
+            <column name="status" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="ZINGO-011-add-phone-columns-to-user" author="njunji">
+        <addColumn tableName="ecommerce_user">
+            <column name="phone_number" type="VARCHAR(20)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="phone_verified" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+
+        <createIndex tableName="ecommerce_user" indexName="idx_user_phone_number">
+            <column name="phone_number"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="ZINGO-012-create-user-otp-table" author="zingo">
+        <createTable tableName="user_otp">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="phone_number" type="VARCHAR(20)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="otp_code" type="VARCHAR(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="used" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createIndex tableName="user_otp" indexName="idx_user_otp_phone">
+            <column name="phone_number"/>
+        </createIndex>
+
+        <createIndex tableName="user_otp" indexName="idx_user_otp_expires_at">
+            <column name="expires_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="ZINGO-013-add-otp-cleanup-index" author="zingo">
+        <createIndex tableName="user_otp" indexName="idx_user_otp_expired">
+            <column name="expires_at"/>
+            <column name="used"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="ZINGO-014-add-password-column-to-user" author="njunji">
+        <addColumn tableName="ecommerce_user">
+            <column name="password" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ZINGO-015-create-registration-session-table" author="njunji">
+        <createTable tableName="registration_sessions">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="registration_token" type="VARCHAR(36)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="ux_registration_token"/>
+            </column>
+            <column name="phone_number" type="VARCHAR(20)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="ux_registration_session_phone"/>
+            </column>
+            <column name="firstname" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="lastname" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email" type="VARCHAR(255)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="ux_registration_session_email"/>
+            </column>
+            <column name="otp_code" type="VARCHAR(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="otp_expires_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="session_expires_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="otp_verified" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="used" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Look up session by token (every request after initiate) -->
+        <createIndex tableName="registration_sessions" indexName="idx_registration_session_token">
+            <column name="registration_token"/>
+        </createIndex>
+
+        <!-- Look up session by phone (to delete old session on re-initiate) -->
+        <createIndex tableName="registration_sessions" indexName="idx_registration_session_phone">
+            <column name="phone_number"/>
+        </createIndex>
+
+        <!-- Cleanup job index — find expired sessions fast -->
+        <createIndex tableName="registration_sessions" indexName="idx_registration_session_expires_at">
+            <column name="session_expires_at"/>
+            <column name="used"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="ZINGO-016-make-password-nullable" author="njunji">
+        <dropNotNullConstraint tableName="ecommerce_user"
+                               columnName="password"
+                               columnDataType="VARCHAR(255)"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-018-link-user-sequence-to-id" author="njunji">
+        <addDefaultValue tableName="ecommerce_user"
+                         columnName="id"
+                         columnDataType="bigint"
+                         defaultValueSequenceNext="user_sequence"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-019-drop-user-otp-table" author="njunji">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="user_otp"/>
+        </preConditions>
+        <dropTable tableName="user_otp" cascadeConstraints="true"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-020-make-last-seen-nullable" author="njunji">
+        <dropNotNullConstraint tableName="ecommerce_user"
+                               columnName="last_seen"
+                               columnDataType="timestamp"/>
+    </changeSet>
+
+    <changeSet id="ZINGO-021-create-chat-tables" author="njunji">
+
+        <createTable tableName="chat_conversation">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_public_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="shop_owner_public_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_message_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+
+        <addUniqueConstraint tableName="chat_conversation"
+                             columnNames="user_public_id, shop_owner_public_id"
+                             constraintName="ux_conversation_user_shop"/>
+
+        <createIndex tableName="chat_conversation" indexName="idx_conversation_user">
+            <column name="user_public_id"/>
+        </createIndex>
+
+        <createIndex tableName="chat_conversation" indexName="idx_conversation_shop">
+            <column name="shop_owner_public_id"/>
+        </createIndex>
+
+        <createTable tableName="chat_message">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="conversation_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sender_public_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content" type="TEXT"/>
+            <column name="message_type" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="file_url" type="VARCHAR(500)"/>
+            <column name="file_name" type="VARCHAR(255)"/>
+            <column name="file_size" type="BIGINT"/>
+            <column name="sent_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="read_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+
+        <addForeignKeyConstraint
+                baseTableName="chat_message"
+                baseColumnNames="conversation_id"
+                constraintName="fk_message_conversation"
+                referencedTableName="chat_conversation"
+                referencedColumnNames="id"
+                onDelete="CASCADE"/>
+
+        <createIndex tableName="chat_message" indexName="idx_message_conversation">
+            <column name="conversation_id"/>
+        </createIndex>
+
+        <createIndex tableName="chat_message" indexName="idx_message_sent_at">
+            <column name="sent_at"/>
+        </createIndex>
+
+        <createIndex tableName="chat_message" indexName="idx_message_unread">
+            <column name="conversation_id"/>
+            <column name="read_at"/>
+        </createIndex>
+
+    </changeSet>
+
+    <changeSet id="ZINGO-022-add-shopowner-role" author="njunji">
+        <insert tableName="authority">
+            <column name="name" value="ROLE_SHOPOWNER"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="ZINGO-023-add-role-to-registration-session" author="njunji">
+        <addColumn tableName="registration_sessions">
+            <column name="role" type="VARCHAR(50)" defaultValue="ROLE_USER">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="ZINGO-024-create-xp-config-table" author="njunji">
+        <createTable tableName="xp_config">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="config_key" type="VARCHAR(100)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="config_value" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="VARCHAR(500)"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+
+        <!-- Default search radius = 5km -->
+        <insert tableName="xp_config">
+            <column name="config_key" value="SEARCH_RADIUS_KM"/>
+            <column name="config_value" value="5"/>
+            <column name="description" value="Search radius in kilometers for nearby shop search"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="ZINGO-025-create-shop-profile-table" author="njunji">
+        <createTable tableName="shop_profile">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="public_id" type="UUID">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="owner_public_id" type="UUID">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="shop_name" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="TEXT"/>
+            <column name="phone_number" type="VARCHAR(20)"/>
+            <column name="email" type="VARCHAR(255)"/>
+            <column name="image_url" type="VARCHAR(500)"/>
+
+            <!-- Location -->
+            <column name="latitude" type="DOUBLE PRECISION">
+                <constraints nullable="false"/>
+            </column>
+            <column name="longitude" type="DOUBLE PRECISION">
+                <constraints nullable="false"/>
+            </column>
+            <column name="address" type="VARCHAR(500)"/>
+            <column name="city" type="VARCHAR(100)"/>
+            <column name="country" type="VARCHAR(100)"/>
+
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+
+        <createIndex tableName="shop_profile" indexName="idx_shop_owner">
+            <column name="owner_public_id"/>
+        </createIndex>
+
+        <!-- Spatial index for location queries -->
+        <createIndex tableName="shop_profile" indexName="idx_shop_location">
+            <column name="latitude"/>
+            <column name="longitude"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="ZINGO-026-create-shop-product-table" author="njunji">
+        <createTable tableName="shop_product">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="public_id" type="UUID">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="shop_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="TEXT"/>
+            <column name="price" type="DECIMAL(19,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="category" type="VARCHAR(100)"/>
+            <column name="brand" type="VARCHAR(100)"/>
+            <column name="image_url" type="VARCHAR(500)"/>
+            <column name="in_stock" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="stock_quantity" type="INT" defaultValueNumeric="0"/>
+            <column name="is_active" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+
+        <addForeignKeyConstraint
+                baseTableName="shop_product"
+                baseColumnNames="shop_id"
+                constraintName="fk_shop_product_shop"
+                referencedTableName="shop_profile"
+                referencedColumnNames="public_id"
+                onDelete="CASCADE"/>
+
+        <createIndex tableName="shop_product" indexName="idx_product_shop">
+            <column name="shop_id"/>
+        </createIndex>
+
+        <!-- Full text search on product name -->
+        <createIndex tableName="shop_product" indexName="idx_product_name">
+            <column name="name"/>
+        </createIndex>
+
+        <createIndex tableName="shop_product" indexName="idx_product_category">
+            <column name="category"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>
